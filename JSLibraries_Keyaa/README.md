@@ -70,16 +70,57 @@ The URL remembers the mood (`index.html#midnight`).
 Keys are read by physical position (`event.code`), so it works on any
 keyboard layout and Shift/Caps Lock don't change anything.
 
+## tonefall: the game version (`game.html`)
+
+A falling-notes rhythm game built on the same synths and visuals. Notes fall
+down the lanes; hit each lane's key as its note crosses the line. **Every hit
+plays the melody note**, so you're the one playing the song. Miss and that
+note goes silent and you lose a life.
+
+- **Modes:** easy (4 lanes: `D F J K`), normal (6: `S D F J K L`), hard
+  (8: `A S D F J K L ;`). Pick with `←` `→` on the menu, then `space`. You can
+  try the keys on the menu before starting.
+- **Judging:** within 50 ms of the beat is *perfect*, 95 ms *great*, 145 ms
+  *good*. Pops show *early* / *late* so you can adjust.
+- **Long notes:** hold the key until the tail passes. Letting go early
+  breaks your combo.
+- **Chords:** from level 4, two lanes at once.
+- **Combo multiplier:** ×1 → ×4 (every 12 hits in a row). A key pressed with
+  nothing to catch still plays its note, but resets the combo.
+- **Levels:** every 8 bars the tempo goes up (100 → 176 bpm), notes fall
+  faster, the rhythms get busier, the band adds hats and claps, the mood
+  changes (sunrise → midnight → mist → ember), and you get a life back.
+- **5 lives**, then a results screen: grade (S–D, from accuracy), score,
+  best score per mode (saved in the browser), max combo, and hit counts.
+- `esc` pauses (the whole audio clock stops, so nothing drifts), `q` quits
+  from pause. It pauses itself if you switch tabs.
+- On a phone, tap the lanes.
+
+**The song is written as you play**, a few bars ahead. Each level is
+A / A′ / B / A″: a 2-bar idea, the same idea with a few notes moved,
+something new, then the idea again with a new ending. Melodies mostly move
+one lane at a time, so they sound like tunes, and it's all pentatonic over a
+bass line, so every hit fits. No two runs are the same.
+
+**Timing runs on the audio clock**, not on frames. Notes, drums and bass are
+scheduled at exact Web Audio times, and the picture is drawn at the moment
+that's reaching your ears, so a tile crosses the line exactly when you hear
+its beat. Bluetooth headphones add their own delay: nudge it on the menu
+with `-` / `=` (saved).
+
 ## Files
 
 | file | what's in it |
 | --- | --- |
-| `index.html` | the page: layers, top bar, intro screen |
-| `style.css` | all styling: glass keycaps, the bloom layers, grain, vignette |
+| `index.html` | free play: layers, top bar, intro screen |
+| `style.css` | shared styling: glass keycaps, the bloom layers, grain, vignette |
 | `keys.js` | the key → note map, the four moods (scales + palettes) |
-| `sound.js` | everything Tone.js |
-| `sketch.js` | everything p5.js |
-| `main.js` | input (keys, pointer), moods, the on-screen keyboard, drift |
+| `sound.js` | everything Tone.js (incl. the game's lead voice and drum kit) |
+| `sketch.js` | everything p5.js (the game draws its lanes into it through `Visuals.setLayers`) |
+| `main.js` | free play: input, moods, the on-screen keyboard, drift |
+| `game.html` | tonefall: HUD, menu, pause and results screens |
+| `game.css` | tonefall's extra styles |
+| `game.js` | tonefall: song writer, audio-clock timing, judging, scoring, lanes and tiles |
 
 ## A few decisions
 
@@ -104,6 +145,7 @@ Run a local server from this folder:
 python3 -m http.server 8765
 ```
 
-then open `localhost:8765`. Turn the sound on; headphones are nice.
+then open `localhost:8765` for free play, or `localhost:8765/game.html` for
+the game. Turn the sound on; headphones are nice.
 (Nothing in it fetches data, so double-clicking `index.html` should work
 too, but it was tested through the server.)

@@ -49,6 +49,9 @@ const Visuals = (() => {
   };
 
   let U = 1; // size unit: 1 on a ~900px-tall window
+  let layerBelow = null; // extra drawing hooks (the game draws its lanes here)
+  let layerAbove = null;
+  let scopeOn = true;
   // Exposure: everything is drawn additively, so a dozen shapes in one spot
   // would add up to plain white. EXPO dims the whole picture as it gets busy
   // (like a camera stopping down), so mashing stays colorful.
@@ -359,14 +362,19 @@ const Visuals = (() => {
   //  Spawning
   // =============================================================
 
-  function key(k, { vel = 0.8, name = '', soft = false } = {}) {
+  function key(k, opts = {}) {
     const p = slotOf(k);
     const x = p.x + rand(-1, 1) * 14 * U;
     const y = p.y + rand(-1, 1) * 14 * U;
-    const col = V.pal[k.degree].slice();
-    const s = (0.7 + vel * 0.5) * U;
+    spawnAt(x, y, k.row, k.degree, { ...opts, sub: k.row });
+  }
 
-    switch (k.row) {
+  // kind: 'deep' | 'pluck' | 'chime' | 'glint'  (the four row looks)
+  function spawnAt(x, y, kind, degree, { vel = 0.8, name = '', sub = '', soft = false, scale = 1, shake = true } = {}) {
+    const col = V.pal[degree].slice();
+    const s = (0.7 + vel * 0.5) * U * scale;
+
+    switch (kind) {
       case 'deep':
         add(new Bloom({ x, y, col, R: 320 * s, alpha: 0.55, life: 2.8 }));
         for (let i = 0; i < 3; i++) {
@@ -375,7 +383,7 @@ const Visuals = (() => {
             alpha: 0.95 - i * 0.22, push: (i === 0 ? 14 : 6) * U, band: 74 * U, ease: 1.7,
           }));
         }
-        if (!reducedMotion) V.shake = Math.max(V.shake, 3.2 * vel);
+        if (shake && !reducedMotion) V.shake = Math.max(V.shake, 3.2 * vel);
         break;
 
       case 'pluck':
@@ -385,7 +393,7 @@ const Visuals = (() => {
         break;
 
       case 'chime':
-        add(new Poly({ x, y, col, col2: V.pal[(k.degree + 2) % 5].slice(), R: 135 * s, sides: 3 + k.degree, life: 2.3 }));
+        add(new Poly({ x, y, col, col2: V.pal[(degree + 2) % 5].slice(), R: 135 * s, sides: 3 + degree, life: 2.3 }));
         add(new Ring({ x, y, col, maxR: 270 * s, life: 2.4, lineW: 1, alpha: 0.55, push: 6 * U, band: 32 * U, ease: 2 }));
         break;
 
@@ -396,10 +404,10 @@ const Visuals = (() => {
         break;
     }
 
-    if (!soft) add(new Label({ x, y, col, txt: name, sub: k.row }));
+    if (!soft) add(new Label({ x, y, col, txt: name, sub }));
 
     V.wash.target = col;
-    V.wash.a = Math.min(0.34, V.wash.a + (k.row === 'deep' ? 0.13 : 0.06));
+    V.wash.a = Math.min(0.34, V.wash.a + (kind === 'deep' ? 0.13 : 0.06) * Math.min(1, scale));
     V.wash.x = x / width;
     V.wash.y = y / height;
     trim();
@@ -635,8 +643,10 @@ const Visuals = (() => {
     if (V.shake > 0.05) translate(rand(-1, 1) * V.shake, rand(-1, 1) * V.shake);
     V.shake *= Math.exp(-dt * 7);
     drawGrid(t, V.lvl);
-    drawScope(V.lvl);
+    if (scopeOn) drawScope(V.lvl);
+    if (layerBelow) layerBelow();
     for (const e of V.ents) e.draw();
+    if (layerAbove) layerAbove();
     pop();
     if (V.flash > 0.01) {
       noStroke();
@@ -693,11 +703,45 @@ const Visuals = (() => {
     V.started = true;
   }
 
+  // ---------- extra controls used by the game page ----------
+
+  function setLayers(below, above) {
+    layerBelow = below;
+    layerAbove = above;
+  }
+
+  function setScope(on) {
+    scopeOn = on;
+  }
+
+  function setIdle(on) {
+    V.started = !on;
+  }
+
+  // a dull grey ring: a missed note
+  function missAt(x, y) {
+    add(new Ring({ x, y, col: [150, 150, 170], maxR: 120 * U, life: 1.1, lineW: 1.4, alpha: 0.6, push: 6 * U, band: 30 * U, ease: 2.6 }));
+  }
+
+  function shake(n) {
+    if (!reducedMotion) V.shake = Math.max(V.shake, n);
+  }
+
+  function flash(col, amount) {
+    V.flash = Math.max(V.flash, reducedMotion ? amount * 0.3 : amount);
+    V.flashCol = col;
+  }
+
   function setUiHidden(hidden) {
     V.bottomTarget = hidden ? 0.83 : 0.66;
   }
 
-  return { init, frame, resize, key, swell, hold, releaseAll, setMood, start, setUiHidden, nearestKey, slotOf };
+  return {
+    init, frame, resize, key, swell, hold, releaseAll, setMood, start, setUiHidden, nearestKey, slotOf,
+    spawnAt, setLayers, setScope, setIdle, missAt, shake, flash,
+    unit: () => U,
+    palette: () => V.pal,
+  };
 })();
 
 // p5 runs these for us (global mode)

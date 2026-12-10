@@ -124,6 +124,11 @@ button {
   transition: color 0.2s, border-color 0.2s, background 0.2s;
 }
 .pill:hover { color: var(--ink); border-color: rgb(255 255 255 / 0.22); }
+a.pill { text-decoration: none; }
+.pill.play { color: var(--ink); border-color: rgb(255 255 255 / 0.2); }
+.pill.play:hover { box-shadow: 0 0 24px rgb(var(--wash) / 0.35); }
+.fine a { color: var(--dim); text-underline-offset: 3px; pointer-events: auto; }
+.fine a:hover { color: var(--ink); }
 
 /* ---------- top bar ---------- */
 

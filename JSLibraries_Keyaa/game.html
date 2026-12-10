@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tonefall — catch the notes, play the song</title>
+  <meta name="description" content="The game mode of tonepool. Notes fall down the lanes; catch them on the line and you play the melody.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0812'/%3E%3Crect x='6' y='5' width='5' height='9' rx='2.5' fill='%23ff4f79'/%3E%3Crect x='13.5' y='11' width='5' height='9' rx='2.5' fill='%23ffd447'/%3E%3Crect x='21' y='3' width='5' height='7' rx='2.5' fill='%234bb8ff'/%3E%3Crect x='4' y='24' width='24' height='2' rx='1' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Unbounded:wght@300..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body class="game">
+
+  <!-- layers, back to front (same as tonepool) -->
+  <div id="bg" aria-hidden="true"></div>
+  <div id="stage" aria-hidden="true"></div>
+  <canvas id="glow" aria-hidden="true"></canvas>
+  <canvas id="halo" aria-hidden="true"></canvas>
+  <div id="grain" aria-hidden="true"></div>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <!-- in-game HUD -->
+  <header id="hud" class="ui">
+    <div class="levelbar"><i id="levelProg"></i></div>
+    <div class="brand">
+      <span class="wordmark">tonefall</span>
+      <span class="scale" id="levelInfo">level 1</span>
+    </div>
+    <div class="scorebox">
+      <span id="score">0</span>
+      <span id="mult" class="mult">×1</span>
+    </div>
+    <div class="right">
+      <div class="lives" id="lives" aria-label="lives"></div>
+      <span class="hint"><kbd>esc</kbd> pause</span>
+    </div>
+  </header>
+
+  <!-- start screen -->
+  <section id="menu" class="overlay">
+    <p class="eyebrow">tonepool · game mode</p>
+    <h1 class="title">tonefall</h1>
+    <p class="lede">
+      Notes fall. Hit each one as it crosses the line and <em>you</em> play the melody.<br>
+      Miss one and the song goes quiet. Every 8 bars it gets faster.
+    </p>
+    <div class="modes" id="modes"><!-- built by game.js --></div>
+    <button class="cta" id="startBtn"><span class="ping"></span>press space to start</button>
+    <p class="fine">
+      <kbd>←</kbd> <kbd>→</kbd> pick lanes · try the keys here first · tap the lanes on a phone ·
+      <a href="index.html">back to free play</a>
+    </p>
+    <p class="fine">
+      Bluetooth headphones? Nudge the timing with <kbd>-</kbd> <kbd>=</kbd>
+      (now <span id="offset">0 ms</span>)
+    </p>
+  </section>
+
+  <!-- pause -->
+  <section id="pause" class="overlay hidden">
+    <h2 class="big">paused</h2>
+    <p class="fine"><kbd>esc</kbd> or <kbd>space</kbd> resume · <kbd>q</kbd> quit to menu</p>
+  </section>
+
+  <!-- game over -->
+  <section id="results" class="overlay hidden">
+    <p class="eyebrow" id="resMode">normal · 6 lanes</p>
+    <div class="grade" id="resGrade">A</div>
+    <p class="final"><span id="resScore">0</span><span class="newbest" id="resBest">new best</span></p>
+    <div class="stats">
+      <div class="stat"><b id="resLevel">1</b><span>level</span></div>
+      <div class="stat"><b id="resCombo">0</b><span>max combo</span></div>
+      <div class="stat"><b id="resAcc">0%</b><span>accuracy</span></div>
+      <div class="stat"><b id="resPerfect">0</b><span>perfect</span></div>
+      <div class="stat"><b id="resGreat">0</b><span>great</span></div>
+      <div class="stat"><b id="resGood">0</b><span>good</span></div>
+      <div class="stat"><b id="resMiss">0</b><span>miss</span></div>
+    </div>
+    <button class="cta" id="againBtn"><span class="ping"></span>space to play again</button>
+    <p class="fine"><kbd>esc</kbd> menu · <a href="index.html">free play</a></p>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js"></script>
+  <script src="keys.js"></script>
+  <script src="sound.js"></script>
+  <script src="sketch.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

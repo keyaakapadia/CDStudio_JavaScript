@@ -317,7 +317,7 @@
   }
 
   window.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('#top')) return;
+    if (e.target.closest('#top, a')) return;
     if (e.button > 0) return;
     e.preventDefault();
     if (e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) {
