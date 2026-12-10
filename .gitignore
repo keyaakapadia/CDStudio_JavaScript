@@ -1,0 +1,8 @@
+.DS_Store
+.claude/settings.local.json
+
+# already on GitHub as their own repos (left out of this one for now):
+#   github.com/keyaakapadia/SenderReceiver_Keyaa
+#   github.com/keyaakapadia/Generative_Pattern_Draft
+SenderReceiver_Keyaa/
+Generative_Pattern/

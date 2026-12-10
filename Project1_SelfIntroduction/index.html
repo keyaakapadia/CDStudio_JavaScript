@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>keyaa kapadia — cd studio: javascript</title>
+  <meta name="description" content="Keyaa Kapadia, CD Studio: JavaScript, Fall 2026. An index of my projects; the cursor borrows from whichever one you point at." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-mode="xray">
+
+  <!-- whatever the cursor leaves behind: blooms, glyphs, threads, ripples -->
+  <div id="marks" aria-hidden="true"></div>
+
+  <div class="page" id="page">
+    <header class="top">
+      <span>keyaa kapadia</span>
+      <span>cd studio: javascript, fall 2026</span>
+    </header>
+
+    <main class="main">
+      <p class="hello">
+        hi, i'm keyaa. i'm into music, race weekends, board games, cooking
+        and the sea link. below is a semester of learning javascript: point
+        at a name and the cursor borrows from that project. click anywhere
+        else to play with it.
+      </p>
+
+      <!-- to change where a project goes, edit its href -->
+      <ol class="projects">
+        <li>
+          <div class="row current" data-mode="xray" tabindex="0">
+            <span class="n">01</span>
+            <span class="name">an x-ray of me</span>
+            <span class="kind">hello world · you're here</span>
+          </div>
+        </li>
+        <li>
+          <a class="row" data-mode="bloom" href="../Generative_Pattern/Generative_Pattern_Draft/Draft_3/index.html">
+            <span class="n">02</span>
+            <span class="name">bloom log</span>
+            <span class="kind">generative pattern</span>
+          </a>
+        </li>
+        <li>
+          <a class="row" data-mode="garden" href="../Project3_Garden/index.html">
+            <span class="n">03</span>
+            <span class="name">glyph garden</span>
+            <span class="kind">garden</span>
+          </a>
+        </li>
+        <li>
+          <a class="row" data-mode="tender" href="../SenderReceiver_Keyaa/index.html">
+            <span class="n">04</span>
+            <span class="name">tender</span>
+            <span class="kind">sender receiver</span>
+          </a>
+        </li>
+        <li>
+          <a class="row" data-mode="pool" href="../JSLibraries_Keyaa/index.html">
+            <span class="n">05</span>
+            <span class="name">tonepool</span>
+            <span class="kind">js libraries · p5.js + tone.js · in progress</span>
+          </a>
+        </li>
+      </ol>
+    </main>
+
+    <footer class="bottom">
+      <p class="status">
+        <button class="mode" id="modeBtn" title="switch to the next project's cursor">cursor: <b id="modeName">an x-ray of me</b></button>
+        <span class="hint" id="modeHint"></span>
+      </p>
+      <span class="tally" id="tally"></span>
+    </footer>
+  </div>
+
+  <!-- the cursor, redrawn for each project -->
+  <div id="cursor" class="away" aria-hidden="true"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

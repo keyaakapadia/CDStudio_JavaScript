@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glyph Garden</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f4f4f1; overflow: hidden; font-family: system-ui, sans-serif; }
+  #garden { position: relative; width: 100vw; height: 100vh; background: #fff; cursor: crosshair; isolation: isolate; transition: background .4s; }
+
+  /* every planted glyph is a div; --c holds its main colour (used for glow + rings) */
+  .glyph { position: absolute; transform: scale(0); animation: grow 0.5s ease-out forwards; pointer-events: none; mix-blend-mode: multiply;
+           transition: width .35s cubic-bezier(.3,1.6,.5,1), height .35s cubic-bezier(.3,1.6,.5,1), left .35s cubic-bezier(.3,1.6,.5,1), top .35s cubic-bezier(.3,1.6,.5,1); }
+  .glyph svg { width: 100%; height: 100%; display: block; }
+  @keyframes grow { to { transform: scale(1); } }
+
+  /* LAYER 1 (melody) pulse */
+  .glyph.pulse svg { animation: pulse 0.28s ease-out; }
+  @keyframes pulse { 50% { transform: scale(1.1) rotate(12deg); } }
+
+  /* LAYER 2 (undertow) – an echo ring expands out of the glyph in its own colour */
+  .glyph .ring { position: absolute; inset: 0; border: 2px solid var(--c); border-radius: 50%; opacity: 0; }
+  .glyph.under .ring { animation: ring 1s ease-out; }
+  @keyframes ring { from { opacity: .85; transform: scale(1); } to { opacity: 0; transform: scale(1.3); } }
+
+  /* HOVER – every glyph type reacts in its own way (matches its hover sound) */
+  .glyph.hov-rings svg   { animation: hovRings .7s ease-out; }
+  .glyph.hov-cross svg   { animation: hovCross .5s ease-in-out; }
+  .glyph.hov-triangle svg{ animation: hovTri .7s ease-in-out; }
+  .glyph.hov-wedges svg  { animation: hovWedge .6s ease-out; }
+  .glyph.hov-petals svg  { animation: hovPetal .9s ease-out; }
+  @keyframes hovRings  { 40% { transform: scale(1.1); filter: drop-shadow(0 0 8px var(--c)); } }
+  @keyframes hovCross  { 50% { transform: rotate(45deg) scale(1); filter: drop-shadow(0 0 8px var(--c)); } to { transform: rotate(90deg); } }
+  @keyframes hovTri    { 50% { transform: rotate(180deg) scale(1.06); filter: drop-shadow(0 0 8px var(--c)); } to { transform: rotate(360deg); } }
+  @keyframes hovWedge  { 30% { transform: rotate(-120deg) scale(1.08); filter: drop-shadow(0 0 8px var(--c)); } to { transform: rotate(-180deg); } }
+  @keyframes hovPetal  { 35% { transform: scale(1.1) rotate(25deg); filter: drop-shadow(0 0 10px var(--c)); } to { transform: scale(1) rotate(0); } }
+
+  /* playheads */
+  .head { position: absolute; top: 0; bottom: 0; width: 2px; pointer-events: none; }
+  #playhead  { background: #ff2e93; opacity: .55; }
+  #playhead2 { top: 0; bottom: auto; left: 0; right: 0; width: auto; height: 2px;
+               background: repeating-linear-gradient(90deg, #1f6fa8 0 8px, transparent 8px 14px); opacity: .7; }
+
+  #ghost { position: absolute; border: 1.5px dashed #1f6fa8; border-radius: 50%; pointer-events: none; opacity: .6; }
+
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+         opacity: 0; pointer-events: none; transform: translateY(12px); transition: opacity .3s, transform .3s; }
+  #bar.show { opacity: 1; pointer-events: auto; transform: none; }
+  #bar button { font: inherit; padding: 6px 12px; border: 1.5px solid #1d1a6b; background: #fff; color: #1d1a6b; cursor: pointer; }
+  #bar button:hover, #bar button.on { background: #1d1a6b; color: #fff; }
+  #hint { font-size: 13px; color: #1d1a6b; background: rgba(255,255,255,.85); padding: 2px 6px; }
+</style>
+</head>
+<body>
+<div id="garden">
+  <div id="playhead" class="head"></div>
+  <div id="playhead2" class="head"></div>
+  <div id="ghost"></div>
+</div>
+<div id="bar">
+  <button id="playBtn">Pause</button>
+  <button id="l1Btn" class="on">Layer 1: Melody</button>
+  <button id="l2Btn" class="on">Layer 2: Undertow</button>
+  <button id="overlapBtn">Overlap: on</button>
+  <button id="shrinkBtn">Reset growth</button>
+  <button id="clearBtn">Clear</button>
+  <span id="hint">Click or drag to plant. Glyphs grow a little every time they ring. Hover to touch. Click a glyph to remove it.</span>
+</div>
+
+<script>
+// ---------- SETTINGS ----------
+const CELL = 48;
+const STEP_MS = 200;
+const PALETTE = ['#1d1a6b', '#1f6fa8', '#ff2e93', '#e6e23a', '#1f6b4a', '#e8503a']; // navy, blue, pink, yellow, green, red
+const SCALE = [0, 2, 4, 7, 9];   // major pentatonic
+const TYPES = ['rings', 'cross', 'triangle', 'wedges', 'petals'];
+
+// COLOUR -> SOUND. Dark colours sound low + muffled, light colours sound high + bright.
+//   oct = octave shift in semitones, cut = lowpass filter cutoff (brightness)
+const COLOR_VOICE = {
+  '#1d1a6b': { oct: -12, cut: 500  },   // navy   : deep, dark
+  '#1f6b4a': { oct: -12, cut: 900  },   // green  : low, warm
+  '#1f6fa8': { oct: 0,   cut: 1600 },   // blue   : mid, clear
+  '#e8503a': { oct: 0,   cut: 2800 },   // red    : mid, punchy
+  '#ff2e93': { oct: 12,  cut: 4200 },   // pink   : high, bright
+  '#e6e23a': { oct: 12,  cut: 7500 },   // yellow : highest, sparkly
+};
+
+const garden = document.getElementById('garden');
+const playhead = document.getElementById('playhead');
+const playhead2 = document.getElementById('playhead2');
+const ghost = document.getElementById('ghost');
+const bar = document.getElementById('bar');
+bar.addEventListener('mouseleave', () => bar.classList.remove('show'));
+const planted = new Map();  // "col,row" -> { el, type, size, color, detail }
+let audioCtx = null;
+let playing = true;
+let layer1 = true, layer2 = true;
+let col = 0, row2 = 0, tick = 0;
+let drawing = false;
+let hoverKey = null;
+
+// ---------- GROWTH + BLEND ----------
+const START_MIN = 0.1, START_MAX = 0.2;   // glyphs are planted very small (in cells)
+const MAX_SIZE = 3;           // biggest a glyph can get (in cells)
+const GROWTH = 1.1;           // gradual: each ring adds 10%
+
+function place(g) {                                    // size + centre the glyph in its cell
+  const px = CELL * g.size;
+  g.el.style.width = g.el.style.height = px + 'px';
+  g.el.style.left = g.c * CELL + (CELL - px) / 2 + 'px';
+  g.el.style.top = g.r * CELL + (CELL - px) / 2 + 'px';
+}
+// the more a glyph rings, the bigger it gets (and so the louder + longer it sounds)
+let allowOverlap = true;
+// largest size (in cells) this glyph can be without touching any neighbour
+function maxSizeFor(g) {
+  let allowed = MAX_SIZE * CELL;
+  planted.forEach((o) => {
+    if (o === g) return;
+    const dist = Math.hypot((o.c - g.c) * CELL, (o.r - g.r) * CELL);
+    allowed = Math.min(allowed, 2 * dist - o.size * CELL - 6);   // 6px breathing gap   // circles just touching
+  });
+  return allowed / CELL;
+}
+function grow(g) {
+  g.hits++;
+  let target = Math.min(g.size * GROWTH, MAX_SIZE);
+  if (!allowOverlap) target = Math.min(target, maxSizeFor(g));   // stop when it meets a neighbour
+  if (target > g.size) { g.size = target; place(g); }
+}
+
+// ---------- HELPERS ----------
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const columns = () => Math.floor(window.innerWidth / CELL);
+const rows = () => Math.floor(window.innerHeight / CELL);
+
+// ---------- GLYPH GENERATOR ----------
+// returns the svg plus the info the sound needs: main colour + "detail" (ring count / wedge count / petal count)
+function makeGlyph(type) {
+  let s = '', color = null, detail = 0;
+  if (type === 'rings') {
+    let r = 46;
+    detail = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < detail; i++) {
+      const c = pick(PALETTE); if (!color) color = c;
+      s += `<circle cx="50" cy="50" r="${r}" fill="${c}"/>`;
+      r *= 0.62;
+    }
+  } else if (type === 'cross') {
+    const a = pick(PALETTE), b = pick(PALETTE);
+    color = a;
+    for (let d = -2; d <= 2; d++) {
+      const c = d % 2 === 0 ? a : b;
+      s += `<rect x="${42 + d * 16}" y="42" width="16" height="16" fill="${c}"/>`;
+      if (d !== 0) s += `<rect x="42" y="${42 + d * 16}" width="16" height="16" fill="${c}"/>`;
+    }
+    s += `<circle cx="50" cy="50" r="9" fill="${pick(PALETTE)}"/>`;
+  } else if (type === 'triangle') {
+    const rot = pick([0, 60, 180, 240]);
+    color = pick(PALETTE);
+    s += `<circle cx="50" cy="50" r="46" fill="${color}"/>`;
+    s += `<polygon points="50,16 84,74 16,74" fill="${pick(PALETTE)}" transform="rotate(${rot} 50 50)"/>`;
+    s += `<circle cx="50" cy="50" r="9" fill="${pick(PALETTE)}"/>`;
+  } else if (type === 'wedges') {
+    const n = detail = pick([4, 8]);
+    color = pick(PALETTE);
+    s += `<circle cx="50" cy="50" r="46" fill="${color}"/>`;
+    for (let i = 0; i < n; i += 2) {
+      const a0 = (i / n) * 2 * Math.PI, a1 = ((i + 1) / n) * 2 * Math.PI;
+      const x0 = 50 + 46 * Math.cos(a0), y0 = 50 + 46 * Math.sin(a0);
+      const x1 = 50 + 46 * Math.cos(a1), y1 = 50 + 46 * Math.sin(a1);
+      s += `<path d="M50 50 L${x0} ${y0} A46 46 0 0 1 ${x1} ${y1} Z" fill="${pick(PALETTE)}"/>`;
+    }
+  } else {
+    const n = detail = pick([4, 6, 8]);
+    color = pick(PALETTE);
+    for (let i = 0; i < n; i++) {
+      s += `<ellipse cx="50" cy="26" rx="10" ry="22" fill="${color}" transform="rotate(${(i * 360) / n} 50 50)"/>`;
+    }
+    s += `<circle cx="50" cy="50" r="10" fill="${pick(PALETTE)}"/>`;
+  }
+  return { svg: `<svg viewBox="0 0 100 100">${s}</svg>`, color, detail };
+}
+
+// ---------- SOUND ENGINE ----------
+// one oscillator -> lowpass filter -> envelope
+function tone({ freq, type = 'sine', at = 0, vol, dur, cut = 3000, glideTo = null, attack = 0.01, sweep = false }) {
+  const t = audioCtx.currentTime + at;
+  const osc = audioCtx.createOscillator();
+  const filt = audioCtx.createBiquadFilter();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, t + dur * 0.6);
+  filt.type = 'lowpass';
+  filt.frequency.setValueAtTime(sweep ? cut * 0.2 : cut, t);
+  if (sweep) filt.frequency.exponentialRampToValueAtTime(cut, t + dur * 0.5);
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(vol, t + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(filt).connect(gain).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.05);
+}
+
+// Row decides the note (top = high, bottom = low); colour shifts the octave.
+function noteFreq(row, shift) {
+  const idx = rows() - 1 - row;
+  const semis = Math.floor(idx / SCALE.length) * 12 + SCALE[idx % SCALE.length] + shift;
+  let f = 130.8 * Math.pow(2, semis / 12);
+  while (f < 65) f *= 2;              // keep very low notes audible
+  while (f > 3000) f /= 2;
+  return f;
+}
+
+// mode: 'play' (layer 1 / planting), 'hover' (mouse touches it), 'under' (layer 2)
+//
+//  SIZE   -> bigger glyph = louder + rings out longer
+//  COLOUR -> octave + brightness (see COLOR_VOICE)
+//  SHAPE  -> each type has its own instrument:
+//     rings    echoes (one per ring)         | hover: ripple climbing up the scale
+//     cross    hollow square-wave + fifth    | hover: blip that jumps an octave
+//     triangle arpeggio of a triad           | hover: the arpeggio falls
+//     wedges   saw with a filter sweep       | hover: pitch glides upward
+//     petals   stacked soft harmonics        | hover: slow bloom of the chord
+function sing(g, row, mode) {
+  if (!audioCtx) return;
+  const cv = COLOR_VOICE[g.color] || COLOR_VOICE[PALETTE[0]];
+  const sz = Math.min(g.size, 1.8);
+  const vol = 0.03 + sz * 0.07;
+  const dur = 0.25 + sz * 0.5;
+  const cut = cv.cut;
+
+  // ---- LAYER 2: undertow = a soft, long pad an octave below ----
+  if (mode === 'under') {
+    const f = noteFreq(row, cv.oct - 12);
+    tone({ freq: f, type: 'sine', vol: vol * 1.1, dur: dur * 2.6, attack: 0.18, cut: cut * 0.6 });
+    tone({ freq: f * 1.006, type: 'triangle', vol: vol * 0.5, dur: dur * 2.6, attack: 0.25, cut: cut * 0.4 });
+    return;
+  }
+
+  // ---- HOVER: a lighter, higher "touch" with a different gesture per type ----
+  if (mode === 'hover') {
+    const f = noteFreq(row, cv.oct + 12);
+    const v = vol * 0.7, d = dur * 0.8;
+    if (g.type === 'rings') {
+      for (let i = 0; i < g.detail; i++)
+        tone({ freq: f * Math.pow(2, SCALE[i % 5] / 12), type: 'sine', at: i * 0.07, vol: v * Math.pow(0.7, i), dur: d, cut });
+    } else if (g.type === 'cross') {
+      tone({ freq: f, type: 'square', vol: v * 0.5, dur: 0.12, cut });
+      tone({ freq: f * 2, type: 'square', at: 0.07, vol: v * 0.4, dur: 0.15, cut });
+    } else if (g.type === 'triangle') {
+      [2, 1.5, 1.25, 1].forEach((m, i) => tone({ freq: f * m, type: 'triangle', at: i * 0.06, vol: v, dur: d * 0.6, cut }));
+    } else if (g.type === 'wedges') {
+      tone({ freq: f, type: 'sawtooth', vol: v * 0.5, dur: d, cut, glideTo: f * 1.5, sweep: true });
+    } else {
+      for (let k = 1; k <= g.detail / 2 + 1; k++)
+        tone({ freq: f * k, type: 'sine', at: k * 0.05, vol: v / k, dur: d * 1.4, attack: 0.12, cut });
+    }
+    return;
+  }
+
+  // ---- LAYER 1: the main melody voice ----
+  const f = noteFreq(row, cv.oct);
+  if (g.type === 'rings') {                       // echoes: number of rings = number of repeats
+    for (let i = 0; i < g.detail; i++)
+      tone({ freq: f, type: 'sine', at: i * 0.11, vol: vol * Math.pow(0.6, i), dur, cut });
+  } else if (g.type === 'cross') {                // hollow, staccato, with a fifth on top
+    tone({ freq: f, type: 'square', vol: vol * 0.6, dur: dur * 0.5, cut });
+    tone({ freq: f * 1.5, type: 'square', vol: vol * 0.3, dur: dur * 0.5, cut });
+  } else if (g.type === 'triangle') {             // rising triad arpeggio
+    [1, 1.25, 1.5].forEach((m, i) => tone({ freq: f * m, type: 'triangle', at: i * 0.07, vol, dur: dur * 0.7, cut }));
+  } else if (g.type === 'wedges') {               // saw that opens up; 8 wedges add an octave on top
+    tone({ freq: f, type: 'sawtooth', vol: vol * 0.55, dur, cut, sweep: true });
+    if (g.detail === 8) tone({ freq: f * 2, type: 'sawtooth', vol: vol * 0.25, dur, cut, sweep: true });
+  } else {                                        // petals: more petals = richer harmonics
+    for (let k = 1; k <= g.detail / 2 + 1; k++)
+      tone({ freq: f * k, type: 'sine', vol: vol / k, dur: dur * 1.2, attack: 0.04, cut });
+  }
+}
+
+// ---------- VISUAL REACTIONS ----------
+function flash(g, cls, ms) {
+  g.el.classList.remove(cls);
+  void g.el.offsetWidth;                          // restart the animation
+  g.el.classList.add(cls);
+  if (ms) { clearTimeout(g['t' + cls]); g['t' + cls] = setTimeout(() => g.el.classList.remove(cls), ms); }
+}
+
+// ---------- PLANTING ----------
+function plant(x, y) {
+  const c = Math.floor(x / CELL), r = Math.floor(y / CELL);
+  const key = c + ',' + r;
+
+  if (planted.has(key)) {
+    if (!drawing) { planted.get(key).el.remove(); planted.delete(key); }
+    return;
+  }
+
+  const type = pick(TYPES);
+  const size = START_MIN + Math.random() * (START_MAX - START_MIN);
+  const made = makeGlyph(type);
+
+  const el = document.createElement('div');
+  el.className = 'glyph';
+  el.style.setProperty('--c', made.color);
+  el.innerHTML = made.svg + '<div class="ring"></div>';
+  garden.appendChild(el);
+
+  const g = { el, c, r, type, size, base: size, hits: 0, color: made.color, detail: made.detail };
+  if (!allowOverlap) {
+    const room = maxSizeFor(g);
+    if (room < START_MIN) { el.remove(); return; }        // no room left here: don't plant on top of a neighbour
+    g.size = g.base = Math.min(g.size, room);
+  }
+  place(g);
+  planted.set(key, g);
+  hoverKey = key;                                  // don't also fire the hover sound on the glyph we just planted
+  sing(g, r, 'play');
+}
+
+// ---------- EVENTS ----------
+garden.addEventListener('mousedown', (e) => {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  drawing = false;
+  plant(e.clientX, e.clientY);
+  drawing = true;
+});
+garden.addEventListener('mousemove', (e) => {
+  const c = Math.floor(e.clientX / CELL), r = Math.floor(e.clientY / CELL);
+  const key = c + ',' + r;
+  ghost.style.width = ghost.style.height = CELL + 'px';
+  ghost.style.left = c * CELL + 'px';
+  ghost.style.top = r * CELL + 'px';
+  bar.classList.toggle('show', e.clientY > window.innerHeight - 70);   // controls appear when you move to the bottom edge
+  if (drawing) { plant(e.clientX, e.clientY); return; }
+
+  // HOVER: fire once when the mouse enters a planted glyph's cell
+  if (key !== hoverKey) {
+    hoverKey = key;
+    const g = planted.get(key);
+    if (g) {
+      sing(g, r, 'hover');
+      grow(g);
+      g.el.classList.remove('hov-' + g.type);
+      void g.el.offsetWidth;
+      g.el.classList.add('hov-' + g.type);
+      clearTimeout(g.hovT);
+      g.hovT = setTimeout(() => g.el.classList.remove('hov-' + g.type), 1000);
+    }
+  }
+});
+window.addEventListener('mouseup', () => (drawing = false));
+
+const playBtn = document.getElementById('playBtn');
+playBtn.addEventListener('click', () => {
+  playing = !playing;
+  playBtn.textContent = playing ? 'Pause' : 'Play';
+});
+const l1Btn = document.getElementById('l1Btn'), l2Btn = document.getElementById('l2Btn');
+l1Btn.addEventListener('click', () => { layer1 = !layer1; l1Btn.classList.toggle('on', layer1); playhead.style.display = layer1 ? '' : 'none'; });
+l2Btn.addEventListener('click', () => { layer2 = !layer2; l2Btn.classList.toggle('on', layer2); playhead2.style.display = layer2 ? '' : 'none'; });
+const overlapBtn = document.getElementById('overlapBtn');
+overlapBtn.addEventListener('click', () => {
+  allowOverlap = !allowOverlap;
+  overlapBtn.textContent = 'Overlap: ' + (allowOverlap ? 'on' : 'off');
+});
+document.getElementById('shrinkBtn').addEventListener('click', () => {
+  planted.forEach((g) => { g.size = g.base; g.hits = 0; place(g); });
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  planted.forEach((g) => g.el.remove());
+  planted.clear();
+});
+
+// ---------- SEQUENCER ----------
+// Layer 1 (melody):  left -> right, one column per step.
+// Layer 2 (undertow): a horizontal line rising bottom -> top, half speed, strumming each row left -> right; plays the same glyphs as deep pads with an echo ring.
+playhead2.style.top = (rows() - 1) * CELL + CELL / 2 + 'px';
+row2 = rows() - 1;
+setInterval(() => {
+  if (!playing) return;
+  tick++;
+  const n = columns();
+
+  if (layer1) {
+    col = (col + 1) % n;
+    playhead.style.left = col * CELL + CELL / 2 + 'px';
+    planted.forEach((g, key) => {
+      const [c, r] = key.split(',').map(Number);
+      if (c === col) { sing(g, r, 'play'); grow(g); flash(g, 'pulse'); }
+    });
+  }
+
+  if (layer2 && tick % 2 === 0) {                      // undertow moves at half the melody speed
+    const nr = rows();
+    row2 = (row2 - 1 + nr) % nr;                       // sweeps bottom -> top
+    playhead2.style.top = row2 * CELL + CELL / 2 + 'px';
+    planted.forEach((g, key) => {
+      const [c, r] = key.split(',').map(Number);
+      if (r === row2) {                                // strum the row left -> right
+        setTimeout(() => { sing(g, r, 'under'); grow(g); flash(g, 'under', 1000); }, c * 15);
+      }
+    });
+  }
+}, STEP_MS);
+</script>
+</body>
+</html>

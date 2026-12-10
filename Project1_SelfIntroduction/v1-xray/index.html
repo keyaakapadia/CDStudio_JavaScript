@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>an x-ray of me</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="intro">
+    <h1>hi &mdash; i'm <span class="name">keyaa kapadia</span></h1>
+    <p>
+      this is me, put through a scanner. everything in here is something
+      i'm into. <strong>click a thing</strong> and i'll tell you why.
+    </p>
+    <p class="scan-hint">enter from a different side to change the colour · on touch, tap near an edge</p>
+  </header>
+
+  <!-- the scanner scene -->
+  <main class="scene" aria-label="an x-ray of my stuff">
+
+    <!-- the bag + scanner, drawn by hand in svg -->
+    <svg class="bag" viewBox="0 0 900 500" aria-hidden="true">
+      <defs>
+        <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="7" />
+        </filter>
+        <linearGradient id="bagFill" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0" stop-opacity="0.38" />
+          <stop offset="0.48" stop-opacity="0.12" />
+          <stop offset="1" stop-opacity="0.48" />
+        </linearGradient>
+      </defs>
+
+      <!-- scanner ui: corner brackets, labels, crosshairs -->
+      <g class="ui">
+        <path d="M20 54 V20 H54" />
+        <path d="M846 20 H880 V54" />
+        <path d="M20 446 V480 H54" />
+        <path d="M846 480 H880 V446" />
+        <text class="ui-label" x="24" y="34">SUBJECT: ME</text>
+        <text class="ui-label" x="876" y="474" text-anchor="end">CARRY-ON / SCAN 001</text>
+        <path d="M244 172 h14 M251 165 v14" />
+        <path d="M690 196 h14 M697 189 v14" />
+        <path d="M604 402 h14 M611 395 v14" />
+      </g>
+
+      <!-- the belt the bag rides on -->
+      <g class="belt">
+        <line x1="72" y1="452" x2="828" y2="452" />
+        <line x1="72" y1="470" x2="828" y2="470" />
+        <path d="M96 452V470 M144 452V470 M192 452V470 M240 452V470 M288 452V470 M336 452V470 M384 452V470 M432 452V470 M480 452V470 M528 452V470 M576 452V470 M624 452V470 M672 452V470 M720 452V470 M768 452V470 M804 452V470" />
+      </g>
+
+      <!-- soft shadow under the bag -->
+      <ellipse class="bag-shadow" cx="452" cy="438" rx="322" ry="20" filter="url(#soft)" />
+
+      <!-- body -->
+      <rect class="s-struct bag-body" x="132" y="120" width="636" height="300" rx="108" fill="url(#bagFill)" />
+      <rect class="s-thin" x="141" y="129" width="618" height="282" rx="100" />
+      <!-- top highlight -->
+      <path class="s-highlight" d="M252 134 Q 450 124 648 134" />
+      <!-- the round duffel end -->
+      <ellipse class="s-struct" cx="150" cy="270" rx="42" ry="146" />
+      <ellipse class="s-thin" cx="150" cy="270" rx="26" ry="118" />
+      <!-- far end curve -->
+      <path class="s-thin" d="M712 150 Q 748 270 712 390" />
+      <!-- dashed stitching, following the seam -->
+      <rect class="s-stitch" x="152" y="140" width="596" height="260" rx="86" />
+
+      <!-- zipper -->
+      <line class="s-thin" x1="150" y1="160" x2="742" y2="160" />
+      <line class="s-thin" x1="150" y1="172" x2="742" y2="172" />
+      <line class="s-teeth" x1="156" y1="166" x2="720" y2="166" />
+      <rect class="s-struct" x="196" y="157" width="20" height="18" rx="3" />
+      <path class="s-struct" d="M206 175 c -13 7 -13 25 0 33 c 13 -7 13 -26 0 -33 z" />
+      <circle class="s-thin" cx="206" cy="185" r="3" />
+
+      <!-- handles -->
+      <path class="s-strap" d="M312 124 C 306 38 406 38 400 124" />
+      <path class="s-strap" d="M500 124 C 494 38 594 38 588 124" />
+      <path class="s-strap-stitch" d="M312 124 C 306 38 406 38 400 124" />
+      <path class="s-strap-stitch" d="M500 124 C 494 38 594 38 588 124" />
+
+      <!-- d-rings + rivets where the handles meet the body -->
+      <rect class="s-struct" x="303" y="115" width="16" height="24" rx="4" />
+      <rect class="s-struct" x="392" y="115" width="16" height="24" rx="4" />
+      <rect class="s-struct" x="492" y="115" width="16" height="24" rx="4" />
+      <rect class="s-struct" x="581" y="115" width="16" height="24" rx="4" />
+      <circle class="s-dot" cx="311" cy="127" r="2.4" />
+      <circle class="s-dot" cx="400" cy="127" r="2.4" />
+      <circle class="s-dot" cx="500" cy="127" r="2.4" />
+      <circle class="s-dot" cx="589" cy="127" r="2.4" />
+
+      <!-- feet -->
+      <line class="s-foot" x1="250" y1="421" x2="280" y2="421" />
+      <line class="s-foot" x1="412" y1="427" x2="442" y2="427" />
+      <line class="s-foot" x1="470" y1="427" x2="500" y2="427" />
+      <line class="s-foot" x1="632" y1="421" x2="662" y2="421" />
+    </svg>
+
+    <!-- js drops the items in here -->
+    <div class="bag-items" id="bag-items"></div>
+  </main>
+
+  <!-- the info card that slides in -->
+  <div class="card" id="card" hidden>
+    <button class="card-close" id="card-close" aria-label="close">&times;</button>
+    <p class="card-kicker" id="card-kicker"></p>
+    <h2 class="card-title" id="card-title"></h2>
+    <p class="card-note" id="card-note"></p>
+  </div>
+  <div class="backdrop" id="backdrop" hidden></div>
+
+  <footer class="outro">
+    <!-- <p>made for hello world &middot; keeps growing all semester</p> -->
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+/* ---------- base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --ink: #2b3a4a;
+  --scan: #eef3f7;   /* the pale lightbox colour behind the bag */
+  --line: #7fa8c9;   /* the bluish x-ray stroke colour */
+}
+
+body {
+  margin: 0;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: var(--ink);
+  background: radial-gradient(circle at 50% 35%, #ffffff, var(--scan) 70%);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- intro text ---------- */
+
+.intro {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 12vh 24px 0;
+  text-align: center;
+}
+
+.intro h1 {
+  font-weight: 400;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  letter-spacing: -0.01em;
+  margin: 0 0 0.4em;
+}
+
+.intro .name {
+  border-bottom: 2px solid var(--line);
+  padding-bottom: 2px;
+}
+
+.intro p {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #5b6b7b;
+  margin: 0;
+}
+
+.intro strong {
+  color: var(--ink);
+}
+
+/* ---------- the scanner scene ---------- */
+
+.scene {
+  position: relative;
+  z-index: 6; /* keep items clickable above the dim backdrop */
+  width: min(960px, 94vw);
+  margin: 3vh auto 7vh;
+  aspect-ratio: 9 / 5;
+}
+
+/* faint technical grid behind the bag */
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 25px, rgba(127, 168, 201, 0.055) 25px 26px),
+    repeating-linear-gradient(90deg, transparent 0 25px, rgba(127, 168, 201, 0.055) 25px 26px);
+  -webkit-mask-image: radial-gradient(75% 75% at 50% 48%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(75% 75% at 50% 48%, #000 40%, transparent 100%);
+  pointer-events: none;
+}
+
+/* the hand-drawn bag + scanner */
+.bag {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter:
+    drop-shadow(0 0 26px rgba(127, 168, 201, 0.32))
+    drop-shadow(0 1px 2px rgba(150, 210, 240, 0.25));
+}
+
+.bag .s-struct {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bag .s-highlight {
+  fill: none;
+  stroke: #eaf5fc;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.bag .s-thin {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.bag .s-stitch {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.4;
+  stroke-dasharray: 1.5 6;
+  opacity: 0.5;
+}
+
+.bag .s-teeth {
+  stroke: var(--line);
+  stroke-width: 7;
+  stroke-dasharray: 1.7 3.3;
+  opacity: 0.7;
+}
+
+.bag .s-strap {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 8;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.bag .s-strap-stitch {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.bag .s-dot {
+  fill: var(--line);
+  opacity: 0.8;
+}
+
+.bag .s-foot {
+  stroke: var(--line);
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.bag .bag-shadow {
+  fill: rgba(127, 168, 201, 0.16);
+}
+
+.bag .ui {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.3;
+}
+
+.bag .ui-label {
+  fill: var(--line);
+  stroke: none;
+  font: 600 11px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  letter-spacing: 2px;
+  opacity: 0.45;
+}
+
+.bag .belt {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.28;
+}
+
+/* layer the items sit on, kept inside the bag body */
+.bag-items {
+  position: absolute;
+  left: 11%;
+  top: 27%;
+  width: 78%;
+  height: 55%;
+}
+
+/* ---------- an item in the bag ---------- */
+
+.item {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--line);
+  animation: float 7s ease-in-out infinite;
+  transition: filter 0.25s ease, transform 0.25s ease;
+  will-change: transform;
+}
+
+/* drawn placeholder shapes */
+.item svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 0 7px currentColor);
+  opacity: 0.9;
+}
+
+.item svg [data-fill] {
+  fill: currentColor;
+  opacity: 0.14;
+}
+
+.item svg [data-line] {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* every cut-out photo is tinted to the same x-ray blue, so the whole
+   bag reads as one scan */
+.item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+  filter:
+    grayscale(1)
+    contrast(1.42)
+    brightness(0.94)
+    sepia(1)
+    hue-rotate(calc((var(--scan-hue) - 37) * 1deg))
+    saturate(2.6)
+    drop-shadow(0 0 8px rgba(127, 168, 201, 0.45));
+}
+
+/* pale / washed-out photos (e.g. the bridge) need an extra push */
+.item.is-light img {
+  mix-blend-mode: normal;
+  opacity: 0.95;
+  filter:
+    grayscale(1)
+    contrast(1.5)
+    brightness(1.02)
+    sepia(1)
+    hue-rotate(calc((var(--scan-hue) - 37) * 1deg))
+    saturate(2.6)
+    drop-shadow(0 0 8px rgba(127, 168, 201, 0.4));
+}
+
+.item:hover,
+.item:focus-visible {
+  outline: none;
+  z-index: 3;
+  filter: brightness(1.25);
+  transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1.06);
+}
+
+/* little label on hover */
+.item::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translate(-50%, 100%);
+  white-space: nowrap;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.item:hover::after,
+.item:focus-visible::after {
+  opacity: 1;
+}
+
+.item.is-active {
+  filter: brightness(1.35) drop-shadow(0 0 14px currentColor);
+}
+
+@keyframes float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+/* ---------- the info card ---------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 32, 44, 0.25);
+  backdrop-filter: blur(2px);
+  z-index: 5;
+}
+
+.card {
+  position: fixed;
+  right: 4vw;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(360px, 90vw);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--line);
+  border-radius: 4px;
+  padding: 28px 26px 30px;
+  box-shadow: 0 20px 60px rgba(43, 58, 74, 0.22);
+  z-index: 7;
+  animation: card-in 0.28s ease;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(16px);
+  }
+}
+
+.card-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  border: 0;
+  background: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #9aa7b3;
+  cursor: pointer;
+}
+
+.card-close:hover {
+  color: var(--ink);
+}
+
+.card-kicker {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5385ab;
+}
+
+.card-title {
+  margin: 0 0 12px;
+  font-weight: 400;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+}
+
+.card-note {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: #4a5866;
+  white-space: pre-line;
+}
+
+/* ---------- outro ---------- */
+
+.outro {
+  text-align: center;
+  padding: 0 24px 8vh;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: #93a2b1;
+}
+
+/* ---------- phone ---------- */
+
+@media (max-width: 620px) {
+  .card {
+    right: 0;
+    left: 0;
+    bottom: 0;
+    top: auto;
+    transform: none;
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+  }
+
+  @keyframes card-in {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    animation: none;
+  }
+}
+
+/* One colour family per entry edge, with light and dark gradient layers. */
+@property --scan-hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 205;
+}
+
+:root {
+  --scan-hue: 205;
+  --line: hsl(var(--scan-hue) 55% 56%);
+  transition: --scan-hue 700ms ease;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 18% 38%, hsl(var(--scan-hue) 80% 88% / .65), transparent 55%),
+    radial-gradient(ellipse at 85% 70%, hsl(var(--scan-hue) 65% 82% / .5), transparent 55%),
+    linear-gradient(145deg, #ffffff, hsl(var(--scan-hue) 50% 96%) 55%, #ffffff);
+}
+
+/* A class rule makes this fill win over the outline's fill: none. */
+.bag .bag-body { fill: url(#bagFill); }
+#bagFill stop { stop-color: hsl(var(--scan-hue) 70% 65%); }
+#bagFill stop:nth-child(2) { stop-color: hsl(var(--scan-hue) 80% 95%); }
+.bag .bag-shadow { fill: hsl(var(--scan-hue) 60% 55% / .2); }
+.bag {
+  filter: drop-shadow(0 12px 24px hsl(var(--scan-hue) 55% 55% / .22));
+}
+.card {
+  background: linear-gradient(145deg, #ffffff 35%, hsl(var(--scan-hue) 70% 94%));
+}
+.card-kicker { color: hsl(var(--scan-hue) 45% 40%); }
+.scan-hint {
+  margin-top: 14px;
+  font-size: .75rem;
+  letter-spacing: .04em;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { transition: none; }
+}

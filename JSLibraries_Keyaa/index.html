@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tonepool — a keyboard you can't play wrong</title>
+  <meta name="description" content="Every key on your laptop is a note in a pentatonic scale. Press anything: it plays a synth and drops a ripple of light.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0812'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ff4f79' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='%23ffd447' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%234bb8ff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Unbounded:wght@300..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- layers, back to front -->
+  <div id="bg" aria-hidden="true"></div>
+  <div id="stage" aria-hidden="true"></div>          <!-- p5.js draws here -->
+  <canvas id="glow" aria-hidden="true"></canvas>     <!-- blurred copy = bloom -->
+  <canvas id="halo" aria-hidden="true"></canvas>     <!-- wider, softer bloom -->
+  <div id="grain" aria-hidden="true"></div>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <header id="top" class="ui">
+    <div class="brand">
+      <span class="wordmark">tonepool</span>
+      <span class="scale"><span id="rootName">C</span> <span id="scaleName">major pentatonic</span></span>
+    </div>
+
+    <nav class="moods" id="moods" aria-label="mood">
+      <span class="hint"><kbd>←</kbd><kbd>→</kbd></span>
+      <!-- mood buttons are built by main.js -->
+    </nav>
+
+    <div class="toggles">
+      <button id="driftBtn" class="pill" tabindex="-1" aria-pressed="false">
+        <span class="led"></span>drift <kbd>enter</kbd>
+      </button>
+      <button id="hideBtn" class="pill" tabindex="-1">hide <kbd>esc</kbd></button>
+    </div>
+  </header>
+
+  <!-- the on-screen keyboard: shows the map and lights up as you play.
+       You can also click / tap / drag across it. -->
+  <section id="keyboard" class="ui" aria-label="keyboard map"></section>
+
+  <footer id="credit" class="ui">
+    Keyaa Kapadia · CD Studio · Project 05 · built with p5.js + Tone.js
+  </footer>
+
+  <section id="intro">
+    <p class="eyebrow">project 05 — js libraries</p>
+    <h1 class="title">tonepool</h1>
+    <p class="lede">
+      Every key on your keyboard is a note.<br>
+      They're all in tune, so there's no wrong way to play.
+    </p>
+    <p class="cta"><span class="ping"></span>press any key</p>
+    <ul class="legend">
+      <li><kbd>1</kbd>–<kbd>=</kbd> glint</li>
+      <li><kbd>Q</kbd>–<kbd>]</kbd> chime</li>
+      <li><kbd>A</kbd>–<kbd>'</kbd> pluck</li>
+      <li><kbd>Z</kbd>–<kbd>/</kbd> deep</li>
+      <li><kbd>space</kbd> swell</li>
+    </ul>
+    <p class="fine">sound on · headphones are nice · or click and drag anywhere</p>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js"></script>
+  <script src="keys.js"></script>
+  <script src="sound.js"></script>
+  <script src="sketch.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
