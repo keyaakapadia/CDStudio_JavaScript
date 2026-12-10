@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tender — the world's money, woven against yours</title>
+  <meta name="description" content="Every currency is a thread, every stripe is a day. A live weave of exchange rates, colored by whatever is in your pocket.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2307080c'/%3E%3Crect x='1' width='3' height='6' fill='%23f47c22'/%3E%3Crect x='1' y='6' width='3' height='10' fill='%2326a9d6'/%3E%3Crect x='5' width='5' height='9' fill='%2343609f'/%3E%3Crect x='5' y='9' width='5' height='7' fill='%239a2c58'/%3E%3Crect x='11' width='4' height='4' fill='%23fbcaa6'/%3E%3Crect x='11' y='4' width='4' height='12' fill='%23d0401b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- the weave: one .thread per currency, built by script.js -->
+  <main id="loom" aria-label="Exchange rates woven as stripes. Each column is a currency, each stripe a day."></main>
+
+  <!-- horizontal streaks over everything, for the smeared-film look -->
+  <svg id="grain" aria-hidden="true">
+    <filter id="streak">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0015 0.42" numOctaves="2" seed="7" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#streak)" />
+  </svg>
+
+  <div id="ticks" aria-hidden="true"></div>
+  <div id="progress" aria-hidden="true"></div>
+
+  <!-- hover readouts -->
+  <div id="scan" aria-hidden="true"><span id="scanDate"></span></div>
+  <div id="tip" role="status" aria-live="polite"></div>
+
+  <aside id="panel">
+    <header class="panel-head">
+      <h1>tender</h1>
+      <button id="foldBtn" class="ghost" aria-expanded="true" aria-controls="panelBody" title="fold the panel (h)">fold</button>
+    </header>
+    <p class="sub">the world's money, woven against yours</p>
+
+    <div id="panelBody" class="panel-body">
+      <label class="hold">
+        <span class="k">holding</span>
+        <input id="amountInput" type="number" min="0" step="any" value="100" inputmode="decimal" aria-label="amount">
+        <select id="baseSelect" aria-label="the currency you're holding"></select>
+      </label>
+
+      <div class="row">
+        <span class="k">color</span>
+        <div class="seg" data-key="color">
+          <button data-value="drift" title="each stripe is that day compared to its 6-month average">vs. usual</button>
+          <button data-value="pulse" title="each stripe is how far it moved that day">day to day</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="k">width</span>
+        <div class="seg" data-key="width">
+          <button data-value="value" title="wider = one unit is worth more">unit price</button>
+          <button data-value="wild" title="wider = swings more against you">volatility</button>
+          <button data-value="even" title="every thread the same">even</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="k">order</span>
+        <div class="seg" data-key="order">
+          <button data-value="region">region</button>
+          <button data-value="value">price</button>
+          <button data-value="change">6 mo</button>
+          <button data-value="calm">calm → wild</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="k">show</span>
+        <div class="seg multi" data-key="show">
+          <button data-value="fiat">money</button>
+          <button data-value="crypto">crypto</button>
+          <button data-value="metal">metals</button>
+          <button data-value="labels" class="labels-btn">labels</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-bar" id="legendBar"></div>
+        <div class="legend-ticks" id="legendTicks"></div>
+        <div class="legend-words">
+          <span>cheaper for you</span>
+          <span>pricier for you</span>
+        </div>
+        <p class="legend-note" id="legendNote"></p>
+      </div>
+    </div>
+
+    <footer class="status">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">connecting to the feed…</span>
+      <button id="aboutBtn" class="ghost">about</button>
+    </footer>
+  </aside>
+
+  <dialog id="about">
+    <h2>tender</h2>
+    <p>
+      Every column is a currency. Every thin stripe is one day of the last six
+      months, newest at the top. The color compares that day's price, counted
+      in whatever <em>you're</em> holding, to the currency's own six-month
+      average: warm when it was pricier for you than usual, cool when it was
+      cheaper, black when it sat right where it always does.
+    </p>
+    <p>
+      Switch color to <em>day to day</em> and each stripe shows only that
+      day's move. Most money goes nearly black and crypto lights up.
+    </p>
+    <p>
+      There's no neutral place to stand. Whatever you hold turns solid black,
+      because from inside your own pocket your money never moves. Currencies
+      pegged to yours go dark with it: hold dollars and the dirham, riyal and
+      Hong Kong dollar disappear; hold euros and the Danish krone and the West
+      African franc do instead. Click any column to stand in it.
+    </p>
+    <p>
+      Width is the price of a single unit, so one Kuwaiti dinar is a wide band
+      and one Vietnamese đồng is a hairline. That's a design decision, not an
+      economic fact: a thin currency isn't a weak economy, it just counts in
+      smaller steps. Switch width to <em>volatility</em> or <em>even</em> and
+      the same numbers tell a different story.
+    </p>
+    <p class="fine">
+      Data: <a href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noopener">fawazahmed0/exchange-api</a>,
+      free daily rates for 340 currencies, crypto and metals. The feed publishes
+      once a day; this page checks for a new one every 15 minutes.
+      Made by Keyaa Kapadia for CD Studio, Fall 2026.
+    </p>
+    <form method="dialog"><button class="ghost">close</button></form>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>

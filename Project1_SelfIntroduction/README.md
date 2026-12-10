@@ -26,9 +26,9 @@ function `rescan()` set the CSS property `--hue` on the page when it's clicked.
 The project links are relative, so the page works when the whole
 `CDStudio_JavaScript` folder is served together:
 
-- 02 → `../Generative_Pattern/Generative_Pattern_Draft/Draft_3/index.html`
+- 02 → `../Project2_BloomLog/index.html` (copy of Generative_Pattern_Draft/Draft_3)
 - 03 → `../Project3_Garden/index.html` (copied from `~/Downloads/garden_1.html`)
-- 04 → `../SenderReceiver_Keyaa/index.html`
+- 04 → `../Project4_Tender/index.html` (copy of SenderReceiver_Keyaa)
 - 05 → `../JSLibraries_Keyaa/index.html`
 
 If they go up on GitHub Pages, change the `href`s in `index.html`.
